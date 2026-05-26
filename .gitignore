@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+*.log
+venv/
+.env
+site_status.json
