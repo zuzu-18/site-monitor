@@ -1,284 +1,53 @@
-# Website Monitoring System
+# Site monitor
 
-A lightweight website uptime monitoring system written in:
+A script that checks a list of websites and posts to Discord when one goes down or comes back. There are two versions that do the same job: `monitor.py` and `monitor.sh`.
 
-- Python
-- Bash/Shell
+## What it does
 
-Supports:
-- Website health checks
-- Discord webhook alerts
-- Persistent UP/DOWN state
-- Response time monitoring
-- DNS failure detection
-- SSL failure detection
-- Logging
-- Cron job support
+Each run checks every site once, writes the result to `site_monitor.log`, and compares it with the state saved in `site_status.json` by the previous run.
 
----
-
-# Features
-
-✅ Website uptime monitoring  
-✅ Discord notifications  
-✅ Friendly alert messages  
-✅ Detects DNS failures  
-✅ Detects SSL failures  
-✅ Detects timeouts  
-✅ Detects 403 / 404 / 500 / 502 / 503 / 504 errors  
-✅ Detects database connection failures  
-✅ Multi-threaded Python version  
-✅ Lightweight shell version  
-✅ Cron compatible  
-✅ Logging support  
-✅ Persistent state tracking  
-
----
-
-# Repository Structure
-
-```bash
-.
-├── monitor.py
-├── monitor.sh
-├── requirements.txt
-├── README.md
-├── .gitignore
-├── site_status.json
-└── site_monitor.log
-```
-
----
-
-# Python Version
-
-Recommended for production use.
-
-## Features
-
-- Multi-threaded monitoring
-- Faster checks
-- Better SSL handling
-- Retry mechanism
-- Better exception handling
-- Response time tracking
-
----
-
-# Install Python Dependencies
-
-```bash
-pip install -r requirements.txt
-```
-
----
-
-# Run Python Monitor
-
-```bash
-python3 monitor.py
-```
-
----
-
-# Shell Version
-
-Lightweight alternative using:
-- curl
-- jq
-
----
-
-# Install Shell Dependencies
-
-## Ubuntu/Debian
-
-```bash
-sudo apt install curl jq
-```
-
----
-
-# Run Shell Monitor
-
-```bash
-chmod +x monitor.sh
-./monitor.sh
-```
-
----
-
-# Discord Webhook Setup
-
-1. Open Discord
-2. Server Settings
-3. Integrations
-4. Webhooks
-5. Create Webhook
-6. Copy Webhook URL
-
-Update:
-
-## Python
-
-```python
-DISCORD_WEBHOOK_URL = "YOUR_WEBHOOK"
-```
-
-## Shell
-
-```bash
-DISCORD_WEBHOOK_URL="YOUR_WEBHOOK"
-```
-
----
-
-# Example Alerts
-
-## Site Down
-
-```text
-🚨 Uh oh, looks like a page went missing!
-
-Site: https://example.com
-
-Status: 502
-
-Reason:
-Bad Gateway (502)
-```
-
----
-
-## Still Down
-
-```text
-⏰ Still waiting on this one...
-
-Site: https://example.com
-
-Status: 502
-```
-
----
-
-## Site Recovered
-
-```text
-🎉 And we're back in business!
-
-Site: https://example.com
-
-Status: 200
-```
-
----
-
-# Supported Error Detection
-
-The monitor can detect:
-
-| Error | Example |
+| Change since the last run | Discord message |
 |---|---|
-| DNS Failure | ERR_NAME_NOT_RESOLVED |
-| Connection Failed | Connection refused |
-| SSL Errors | TLS/SSL issues |
-| Timeout | Slow/unreachable server |
-| 403 | Forbidden |
-| 404 | Not Found |
-| 500 | Internal Server Error |
-| 502 | Bad Gateway |
-| 503 | Service Unavailable |
-| 504 | Gateway Timeout |
-| DB Errors | WordPress DB failures |
+| Up to down | "A page went missing", with the status code and reason |
+| Still down | A reminder, on every run until it recovers |
+| Down to up | "Back in business" |
 
----
+A site is down when it answers with a 4xx or 5xx status, or does not answer within 15 seconds. The message says which it was: name lookup or connection failure, TLS error, timeout, or the HTTP status. If an error page contains a known message, such as "Error establishing a database connection", that is given as the reason.
 
-# Cron Job Setup
+## The two versions
 
-Open crontab:
+| | `monitor.py` | `monitor.sh` |
+|---|---|---|
+| Sites at once | 10 | 1 |
+| Tries per site after a failed connection | 2 | 1 |
+| Invalid certificate | Counts as down | Ignored (`curl -k`) |
+| Needs | Python 3.9+, `requests` | `bash`, `curl`, `jq` |
 
-```bash
-crontab -e
-```
+## Run it
 
-## Python Every 5 Minutes
+Put your sites in the `SITES` list at the top of the script, then:
 
 ```bash
-*/5 * * * * /usr/bin/python3 /home/user/site-monitor/monitor.py
+export DISCORD_WEBHOOK_URL="https://discord.com/api/webhooks/..."
+
+pip install -r requirements.txt
+python3 monitor.py
+
+# or
+bash monitor.sh
 ```
 
-## Shell Every 5 Minutes
+Without a webhook it still checks and logs, but sends nothing.
 
-```bash
-*/5 * * * * /home/user/site-monitor/monitor.sh
+To run it every five minutes with cron, change to the folder first, because the state and log files are written to the current folder:
+
+```
+*/5 * * * * cd /home/you/site-monitor && DISCORD_WEBHOOK_URL="..." python3 monitor.py
 ```
 
----
+## Limits
 
-# Logs
-
-Logs stored in:
-
-```bash
-site_monitor.log
-```
-
----
-
-# Status Persistence
-
-Current states stored in:
-
-```bash
-site_status.json
-```
-
-This prevents repeated spam alerts.
-
----
-
-# Recommended Deployment
-
-You can run this on:
-
-- VPS
-- Ubuntu Server
-- Raspberry Pi
-- Docker
-- Kubernetes CronJob
-- Cloud VM
-
----
-
-# Security Notes
-
-⚠️ Never commit real Discord webhook URLs.
-
-Use environment variables in production.
-
----
-
-# Future Improvements
-
-- Telegram alerts
-- Slack alerts
-- Email notifications
-- Docker support
-- Kubernetes deployment
-- SSL expiry checks
-- Domain expiry checks
-- Grafana dashboard
-- Prometheus metrics
-
----
-
-# License
-
-MIT License
-
----
-
-# Author
-
-Pradeep G
+- It does not warn before a certificate expires.
+- A page that loads with status 200 but shows an error is treated as up.
+- The log file is not rotated.
+- It cannot report that the machine it runs on is down.

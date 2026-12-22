@@ -27,7 +27,7 @@ SITES = sorted(list(set([
     "http://jos.in/"
 ])))
 
-DISCORD_WEBHOOK_URL = "YOUR_DISCORD_WEBHOOK"
+DISCORD_WEBHOOK_URL = os.environ.get("DISCORD_WEBHOOK_URL", "")
 
 STATUS_FILE = "./site_status.json"
 
@@ -191,6 +191,12 @@ def send_discord(
 
     message += f"Time: {timestamp()}"
 
+    if not DISCORD_WEBHOOK_URL:
+
+        logging.warning("DISCORD_WEBHOOK_URL is not set, no alert sent")
+
+        return
+
     payload = {
         "content": message
     }
@@ -311,17 +317,18 @@ def check_site(url):
                 "response_time": response_time
             }
 
-        except requests.exceptions.ConnectionError:
+        # SSLError and ConnectTimeout are also ConnectionErrors, so they come first.
+        except requests.exceptions.SSLError:
 
-            reason = "DNS Resolution Failed / Connection Failed"
+            reason = "SSL Connection Error"
 
         except requests.exceptions.Timeout:
 
             reason = "Connection Timeout"
 
-        except requests.exceptions.SSLError:
+        except requests.exceptions.ConnectionError:
 
-            reason = "SSL Connection Error"
+            reason = "DNS Resolution Failed / Connection Failed"
 
         except Exception as e:
 

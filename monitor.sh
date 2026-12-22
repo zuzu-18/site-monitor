@@ -14,7 +14,7 @@ SITES=(
 "http://jos.in/"
 )
 
-DISCORD_WEBHOOK_URL="your_discord_webhook_url"
+DISCORD_WEBHOOK_URL="${DISCORD_WEBHOOK_URL:-}"
 
 STATUS_FILE="./site_status.json"
 
@@ -50,6 +50,11 @@ send_discord() {
     local code="$3"
     local reason="$4"
     local first="$5"
+
+    if [[ -z "$DISCORD_WEBHOOK_URL" ]]; then
+        echo "DISCORD_WEBHOOK_URL is not set, no alert sent" | tee -a "$LOG_FILE"
+        return
+    fi
 
     if [[ "$status" == "DOWN" ]]; then
 
